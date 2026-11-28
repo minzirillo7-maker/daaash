@@ -1091,6 +1091,7 @@ html.booting,html.booting body{overflow:hidden}
       <!-- ================= STOCK ================= -->
       <section class="view" data-view="stock">
         <div class="grid" id="s-kpis"></div>
+        <div class="grid"><div class="card s12 anim"><div class="card-h"><div><h2>Inventario por rubro</h2><p>Lo invertido a costo y lo que sería vendiendo todo a precio de lista · vapes, perfumes y body splash</p></div></div><div id="s-brk"></div></div></div>
         <div class="grid">
           <div class="card s12 anim">
             <div class="card-h"><div><h2>Pedido sugerido</h2><p id="s-order-sub"></p></div></div>
@@ -1098,7 +1099,7 @@ html.booting,html.booting body{overflow:hidden}
             <div class="note blue" id="s-order-n"></div>
           </div>
         </div>
-        <div class="grid"><div class="card s12 anim"><div class="card-h"><div><h2>Inventario</h2><p>Stock actual de la pestaña STOCK · tocá un producto para editarlo</p></div><div class="card-tools"><button class="btn btn-sm" type="button" data-act="nuevo"><svg class="icon"><use href="#i-plus"/></svg>Producto nuevo</button><button class="btn btn-sm btn-sell" type="button" data-act="ingreso"><svg class="icon"><use href="#i-plus"/></svg>Cargar stock</button></div></div><div id="t-stock"></div></div></div>
+        <div class="grid"><div class="card s12 anim"><div class="card-h"><div><h2>Inventario</h2><p>Todos los productos de la pestaña STOCK (vapes, perfumes y body splash) · tocá uno para editarlo</p></div><div class="card-tools"><button class="btn btn-sm" type="button" data-act="nuevo"><svg class="icon"><use href="#i-plus"/></svg>Producto nuevo</button><button class="btn btn-sm btn-sell" type="button" data-act="ingreso"><svg class="icon"><use href="#i-plus"/></svg>Cargar stock</button></div></div><div id="t-stock"></div></div></div>
       </section>
 
       <!-- ================= CLIENTES ================= -->
@@ -2981,19 +2982,25 @@ function vProductos(R, V){
 }
 
 /* ---------- STOCK ---------- */
-var STF = 'all', ORDER = [];
+var STF = 'all', STK = 'all', ORDER = [];
+function stKind(p){ return !p.perf ? 'vape' : /BODY ?SPLASH/.test(norm(p.sabor + ' ' + p.modelo).toUpperCase()) ? 'splash' : 'perfume'; }
+var ST_KINDS = [ ['vape','Vapes'], ['perfume','Perfumes'], ['splash','Body splash'] ];
 function vStock(){
-  var S = DATA.stock, inS = S.filter(function(p){ return p.stock > 0; });
-  var u = inS.reduce(function(s,p){ return s + p.stock; }, 0);
-  var cost = inS.reduce(function(s,p){ return s + (isFinite(p.costo) ? p.costo * p.stock : 0); }, 0);
-  var val = inS.reduce(function(s,p){ return s + (isFinite(p.precio) ? p.precio * p.stock : 0); }, 0);
-  var out = S.filter(function(p){ return p.state === 'out'; }).length, low = S.filter(function(p){ return p.state === 'low'; }).length;
+  var S = DATA.stock, A = DATA.all, inS = A.filter(function(p){ return p.stock > 0; });
+  var G = {}; ST_KINDS.forEach(function(k){ G[k[0]] = { label:k[1], u:0, n:0, cost:0, val:0, sinCosto:0, sinPrecio:0 }; });
+  inS.forEach(function(p){ var g = G[stKind(p)]; g.u += p.stock; g.n++; if (isFinite(p.costo)) g.cost += p.costo * p.stock; else g.sinCosto++; if (isFinite(p.precio)) g.val += p.precio * p.stock; else g.sinPrecio++; });
+  var u = 0, cost = 0, val = 0, sinC = 0; ST_KINDS.forEach(function(k){ var g = G[k[0]]; u += g.u; cost += g.cost; val += g.val; sinC += g.sinCosto; });
+  var out = A.filter(function(p){ return p.state === 'out'; }).length, low = A.filter(function(p){ return p.state === 'low'; }).length;
   kpiRow($('s-kpis'), [
-    { id:'s1', label:'Vapes en stock', icon:'box', val:u, fmt:intf, note:inS.length + ' ' + plural(inS.length, 'sabor disponible', 'sabores disponibles') },
-    { id:'s2', label:'Invertido', icon:'money', val:cost, fmt:moneyS, note:'a precio de costo' },
+    { id:'s1', label:'Unidades en stock', icon:'box', val:u, fmt:intf, note:ST_KINDS.map(function(k){ return intf(G[k[0]].u) + ' ' + k[1].toLowerCase(); }).join(' · ') },
+    { id:'s2', label:'Invertido', icon:'money', val:cost, fmt:moneyS, note:'a precio de costo' + (sinC ? ' · ' + sinC + ' sin costo cargado' : '') },
     { id:'s3', label:'Si vendés todo', icon:'trend', val:val, fmt:moneyS, note:'ganancia de ' + moneyS(val - cost) },
     { id:'s4', label:'Agotados y bajos', icon:'alert', val:out + low, fmt:intf, note:out + ' agotados · ' + low + ' bajos' }
   ], 's3');
+  var gb = $('s-brk');
+  if (gb) gb.innerHTML = '<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Rubro</th><th class="n">Productos</th><th class="n">Unidades</th><th class="n">Invertido</th><th class="n">Si vendés todo</th><th class="n">Ganancia</th></tr></thead><tbody>' +
+    ST_KINDS.map(function(k){ var g = G[k[0]]; return '<tr><td><b>' + g.label + '</b>' + (g.sinCosto ? ' <span class="pill p-gray">' + g.sinCosto + ' sin costo</span>' : '') + '</td><td class="num">' + intf(g.n) + '</td><td class="num">' + intf(g.u) + '</td><td class="num">' + money(g.cost) + '</td><td class="num">' + money(g.val) + '</td><td class="num"><b>' + money(g.val - g.cost) + '</b></td></tr>'; }).join('') +
+    '<tr><td><b>Total</b></td><td class="num"><b>' + intf(inS.length) + '</b></td><td class="num"><b>' + intf(u) + '</b></td><td class="num"><b>' + money(cost) + '</b></td><td class="num"><b>' + money(val) + '</b></td><td class="num"><b>' + money(val - cost) + '</b></td></tr></tbody></table>';
 
   ORDER = S.filter(function(p){ return p.sold30 > 0; }).map(function(p){
     var need = Math.ceil(p.rate * CFG.cob) - Math.max(0, p.stock || 0);
@@ -3012,7 +3019,7 @@ function vStock(){
   $('s-order-n').innerHTML = ORDER.length ? 'Pedido total: <b>' + intf(tu) + ' vapes</b> por <b>' + money(tcost) + '</b> a costo. Vendidos a precio de lista son unos <b>' + money(ORDER.reduce(function(s,p){ return s + p.need * (isFinite(p.precio) ? p.precio : 0); }, 0)) + '</b>.'
     : 'Con el stock actual cubrís los próximos ' + CFG.cob + ' días. Podés cambiar los días en Ajustes.';
 
-  var rows = STF === 'all' ? S : S.filter(function(p){ return STF === 'ok' ? p.stock > 0 : p.state === STF; });
+  var rows = A.filter(function(p){ return (STK === 'all' || stKind(p) === STK) && (STF === 'all' || (STF === 'ok' ? p.stock > 0 : p.state === STF)); });
   table('t-stock', [
     prodCols(),
     { k:'stock', label:'Stock', num:true, get:function(r){ return r.stock; }, fmt:stockPill },
@@ -3025,8 +3032,8 @@ function vStock(){
     { k:'inv', label:'Invertido', num:true, get:function(r){ return r.stock > 0 && isFinite(r.costo) ? r.stock * r.costo : 0; }, fmt:function(r){ return r.stock > 0 && isFinite(r.costo) ? money(r.stock * r.costo) : '<span class="sub">—</span>'; } },
     { k:'last', label:'Última venta', num:true, get:function(r){ return r.last; }, fmt:function(r){ return r.last ? daysAgo(r.last) : '<span class="sub">nunca</span>'; } }
   ], rows, { sort:'stock', dir:'desc', search:'Buscar sabor o modelo', file:'stock', page:40, onRow:function(r){ openProduct(r.id); },
-    tools:'<div class="seg" id="st-f"><button data-f="all" class="on">Todos</button><button data-f="ok">Disponibles</button><button data-f="low">Bajos</button><button data-f="out">Agotados</button></div>',
-    onReady:function(box){ box.querySelectorAll('#st-f button').forEach(function(b){ b.addEventListener('click', function(){ box.querySelectorAll('#st-f button').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on'); STF = b.getAttribute('data-f'); TBL['t-stock'].limit = TBL['t-stock'].page; vStock(); }); }); }
+    tools:'<div class="seg" id="st-k"><button data-k="all">Todo</button><button data-k="vape">Vapes</button><button data-k="perfume">Perfumes</button><button data-k="splash">Body splash</button></div> <div class="seg" id="st-f"><button data-f="all" class="on">Todos</button><button data-f="ok">Disponibles</button><button data-f="low">Bajos</button><button data-f="out">Agotados</button></div>',
+    onReady:function(box){ box.querySelectorAll('#st-k button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-k') === STK); b.addEventListener('click', function(){ STK = b.getAttribute('data-k'); TBL['t-stock'].limit = TBL['t-stock'].page; vStock(); }); }); box.querySelectorAll('#st-f button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-f') === STF); b.addEventListener('click', function(){ STF = b.getAttribute('data-f'); TBL['t-stock'].limit = TBL['t-stock'].page; vStock(); }); }); }
   });
 }
 
