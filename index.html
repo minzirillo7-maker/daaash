@@ -4980,7 +4980,7 @@ function vPerfStock(){
     { k:'precio', label:'Venta', num:true, cls:'strong', get:function(p){ return p.precio; }, fmt:function(p){ return isFinite(p.precio) ? money(p.precio) : '—'; } },
     { k:'costo', label:'Costo', num:true, get:function(p){ return p.costo; }, fmt:function(p){ return isFinite(p.costo) ? money(p.costo) : '<span class="sub">sin costo</span>'; } },
     { k:'gan', label:'Ganancia', num:true, get:function(p){ return p.unitG; }, fmt:function(p){ return isFinite(p.unitG) ? '<b style="color:var(--blue)">' + money(p.unitG) + '</b>' : '—'; } },
-    { k:'mg', label:'Margen', num:true, get:function(p){ return p.roi; }, fmt:function(p){ return isFinite(p.roi) ? Math.round(p.roi * 100) + '%' : '—'; } },
+    { k:'mg', label:'Margen s/ venta', num:true, get:function(p){ return p.unitM; }, fmt:function(p){ return isFinite(p.unitM) ? Math.round(p.unitM * 100) + '%' : '—'; } },
     { k:'st', label:'Stock', num:true, get:function(p){ return isFinite(p.stock) ? p.stock : -1; }, fmt:function(p){ return isFinite(p.stock) ? stockPill(p) : '<span class="sub">sin cargar</span>'; } },
     { k:'v30', label:'Vendidos 30 d', num:true, get:function(p){ return p.sold30; }, fmt:function(p){ return p.sold30 ? '<b>' + p.sold30 + '</b>' : '<span class="sub">—</span>'; } }
   ], S, { sort:'st', dir:'desc', search:'Buscar perfume o marca', file:'perfumes-stock', page:25,
@@ -5142,7 +5142,7 @@ function prfCatTable(){
     { k:'costo', label:'Costo', num:true, get:function(p){ return p.costo; }, fmt:function(p){ return p.costo != null ? money(p.costo) : '—'; } },
     { k:'precio', label:'Venta', num:true, cls:'strong', get:function(p){ return p.precio; }, fmt:function(p){ return money(p.precio); } },
     { k:'gan', label:'Ganancia', num:true, get:function(p){ return p.costo != null ? p.precio - p.costo : NaN; }, fmt:function(p){ return p.costo != null ? '<b style="color:var(--blue)">' + money(p.precio - p.costo) + '</b>' : '—'; } },
-    { k:'mg', label:'Margen', num:true, get:function(p){ return p.costo ? (p.precio - p.costo) / p.costo * 100 : NaN; }, fmt:function(p){ return p.costo ? Math.round((p.precio - p.costo) / p.costo * 100) + '%' : '—'; } },
+    { k:'mg', label:'Margen s/ venta', num:true, get:function(p){ return p.costo && p.precio ? (p.precio - p.costo) / p.precio * 100 : NaN; }, fmt:function(p){ return p.costo && p.precio ? Math.round((p.precio - p.costo) / p.precio * 100) + '%' : '—'; } },
     { k:'st', label:'Stock proveedor', num:true, get:function(p){ return p.stock; }, fmt:function(p){ return p.stock == null ? '—' : p.stock < 30 ? '<span class="pill p-low">' + p.stock + '</span>' : String(p.stock); } },
     { k:'v', label:'Pedidos', num:true, get:function(p){ return vend[p.id] || 0; }, fmt:function(p){ return vend[p.id] ? '<b>' + vend[p.id] + '</b>' : '<span class="sub">—</span>'; } }
   ], PERF_CAT, { sort:'precio', dir:'asc', search:'Buscar perfume, marca o categoría', file:'perfumes-costos', page:20, empty:'Sin perfumes.' });
